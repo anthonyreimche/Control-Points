@@ -1,0 +1,226 @@
+// A stand-in Safelight API for unit tests, over real React and zustand. It has
+// only what this extension uses: reading any other member throws, naming it,
+// so a test shows what to add here when the extension starts using more.
+//
+// The develop store is a real zustand store holding the photo's param bag and
+// history, with setDynParams and commitEdit, so the panel and the overlay
+// re-render when it changes. Core's Slider is a stub that keeps the props it
+// was last drawn with, so a test can drive a drag and its release. The canvas
+// mapping is a plain rectangle (no crop or rotation): source UV (u, v) sits at
+// (x + u·w, y + v·h). The canvas tool and the view values are recorded; the
+// "mask" capture answers with the frame a test sets.
+
+import * as React from "react";
+import { create } from "zustand";
+import type {
+  ButtonProps,
+  CanvasTool,
+  DevelopOverlayState,
+  FloatFrame,
+  LiveFloatCaptureOptions,
+  PanelContribution,
+  ProcessingStageContribution,
+  RowProps,
+  SafelightAPI,
+  SliderProps,
+  StackProps,
+} from "../../src/safelight";
+import { EXT_ID } from "../../src/params";
+
+export interface FakeDevelop {
+  photoId: string | null;
+  paramBag: Record<string, unknown>;
+  params: Record<string, unknown>;
+  history: { label: string }[];
+  historyIndex: number;
+  sourceSize: { width: number; height: number };
+  setDynParams(patch: Record<string, unknown>): void;
+  commitEdit(label: string): Promise<void>;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Rig {
+  api: SafelightAPI;
+  panels: PanelContribution[];
+  stages: ProcessingStageContribution[];
+  unregistered: string[];
+  /** The photo's param bag, without defaults. */
+  params(): Readonly<Record<string, unknown>>;
+  /** Undo steps, in order. */
+  commits: string[];
+  sliders(root: ParentNode): SliderProps[];
+  /** Writes into the bag without a commit, as a live drag does. */
+  patch(bag: Record<string, unknown>): void;
+  /** Replaces the bag from outside, as an undo would, with a history move. */
+  replace(bag: Record<string, unknown>): void;
+  /** A commit from outside (another panel). */
+  commit(label: string): Promise<void>;
+  openPhoto(id: string, bag: Record<string, unknown>): void;
+  /** What the "mask" capture and maskInputKey answer from now on. */
+  setFrame(frame: FloatFrame | null): void;
+  /** The options each capture was asked with. */
+  captures: LiveFloatCaptureOptions[];
+  /** The canvas tool held, or null. */
+  tool(): CanvasTool | null;
+  /** The view values last set. */
+  viewValues(): Record<string, unknown> | null;
+  /** Lets every pending promise run. */
+  settle(): Promise<void>;
+  setImageRect(rect: Rect | null, imageAspect?: number): void;
+}
+
+export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+  const panels: PanelContribution[] = [];
+  const stages: ProcessingStageContribution[] = [];
+  const unregistered: string[] = [];
+  const commits: string[] = [];
+  const captures: LiveFloatCaptureOptions[] = [];
+  const sliderProps = new Map<number, SliderProps>();
+  let nextSlider = 0;
+  let frame: FloatFrame | null = null;
+  let view: Record<string, unknown> | null = null;
+
+  const develop = create<FakeDevelop>()((set) => ({
+    photoId: "photo-1",
+    paramBag: { ...initial },
+    params: {},
+    history: [{ label: "Open" }],
+    historyIndex: 0,
+    sourceSize: { width: 6000, height: 4000 },
+    setDynParams: (patch) => set((s) => ({ paramBag: { ...s.paramBag, ...patch } })),
+    commitEdit: async (label) => {
+      commits.push(label);
+      set((s) => ({ history: [...s.history, { label }], historyIndex: s.history.length }));
+    },
+  }));
+
+  const tool = create<{ held: CanvasTool | null }>()(() => ({ held: null }));
+
+  const layout = create<{ rect: Rect | null; aspect: number; nonce: number }>()(() => ({ rect: null, aspect: 1.5, nonce: 0 }));
+
+  function useDevelopOverlay(): DevelopOverlayState {
+    const { rect, aspect, nonce } = layout();
+    if (!rect) {
+      return {
+        rect: null,
+        imageRect: null,
+        nonce,
+        toScreen: null,
+        toImage: null,
+        radiusToScreen: null,
+        radiusToImage: null,
+        region: null,
+        imageAspect: aspect,
+        zoomScale: 1,
+      };
+    }
+    return {
+      rect,
+      imageRect: rect,
+      nonce,
+      toScreen: (u, v) => ({ x: rect.x + u * rect.w, y: rect.y + v * rect.h }),
+      toImage: (x, y) => ({ x: (x - rect.x) / rect.w, y: (y - rect.y) / rect.h }),
+      radiusToScreen: (r) => r * rect.h,
+      radiusToImage: (px) => px / rect.h,
+      region: { x: 0, y: 0, width: 1, height: 1 },
+      imageAspect: aspect,
+      zoomScale: 1,
+    };
+  }
+
+  function Slider(props: SliderProps) {
+    const id = React.useRef(nextSlider++).current;
+    sliderProps.set(id, props);
+    return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
+  }
+
+  const e = React.createElement;
+  const tokens = new Proxy({}, { get: (_t, k) => `var(--${String(k)})` });
+  const ui = {
+    Stack: ({ children, style }: StackProps) => e("div", { style }, children),
+    Row: ({ children, style }: RowProps) => e("div", { style }, children),
+    Button: ({ active, variant: _variant, size: _size, full: _full, ...rest }: ButtonProps) =>
+      e("button", { type: "button", "aria-pressed": active === true, ...rest }),
+    tokens,
+  };
+
+  const members = {
+    version: 1,
+    extensionId: EXT_ID,
+    react: React,
+    registerPanel: (c: PanelContribution) => void panels.push(c),
+    registerProcessingStage: (c: ProcessingStageContribution) => void stages.push(c),
+    unregisterProcessingStage: (id: string) => void unregistered.push(id),
+    components: { Slider },
+    cursors: { resolve: (token: string) => token },
+    develop: {
+      useDevelopOverlay,
+      framePoint: (el: Element, clientX: number, clientY: number) => {
+        const r = el.getBoundingClientRect();
+        return { x: clientX - r.left, y: clientY - r.top };
+      },
+      setCanvasTool: (t: CanvasTool | null) => tool.setState({ held: t }),
+      useCanvasToolHeld: () => tool((s) => s.held !== null),
+      captureFloatFrame: async (_params: unknown, options: LiveFloatCaptureOptions = {}) => {
+        captures.push(options);
+        return frame;
+      },
+      maskInputKey: async () => frame?.inputKey ?? null,
+      setViewValues: (values: Record<string, unknown> | null) => {
+        view = values;
+      },
+    },
+    ui,
+    stores: { create, useDevelopStore: develop },
+  };
+
+  return {
+    // The fake implements only what the extension reads; the strict proxy
+    // throws, naming the member, on anything else.
+    api: strict(members, "api") as unknown as SafelightAPI,
+    panels,
+    stages,
+    unregistered,
+    params: () => develop.getState().paramBag,
+    commits,
+    captures,
+    patch: (bag) => develop.getState().setDynParams(bag),
+    replace: (bag) => develop.setState((s) => ({ paramBag: { ...bag }, historyIndex: Math.max(0, s.historyIndex - 1) })),
+    commit: (label) => develop.getState().commitEdit(label),
+    openPhoto: (id, bag) => develop.setState({ photoId: id, paramBag: { ...bag }, history: [{ label: "Open" }], historyIndex: 0 }),
+    setFrame: (f) => {
+      frame = f;
+    },
+    tool: () => tool.getState().held,
+    viewValues: () => view,
+    settle: async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    },
+    setImageRect: (rect, aspect = 1.5) => layout.setState((s) => ({ rect, aspect, nonce: s.nonce + 1 })),
+    sliders: (root) =>
+      [...root.querySelectorAll("[data-slider]")].map((el) => {
+        const props = sliderProps.get(Number(el.getAttribute("data-slider")));
+        if (!props) throw new Error("a slider without props");
+        return props;
+      }),
+  };
+}
+
+/** Wraps a plain object so reading a member it lacks throws, naming the member. */
+function strict<T extends object>(target: T, path: string): T {
+  return new Proxy(target, {
+    get(obj, key, receiver) {
+      if (typeof key === "symbol" || key === "then" || key === "toJSON") return Reflect.get(obj, key, receiver);
+      if (!(key in obj)) throw new Error(`The fake API has no ${path}.${key}. Add it to test/support/fake-api.ts.`);
+      const value: unknown = Reflect.get(obj, key, receiver);
+      const isPlainObject = typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
+      return isPlainObject && key !== "react" && key !== "tokens" ? strict(value, `${path}.${key}`) : value;
+    },
+  });
+}
