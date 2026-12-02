@@ -126,9 +126,10 @@ export function readRefs(bag: Bag, n: number): (Ref | null)[] {
   const arr = numbers(bag[KEYS.refs]);
   return Array.from({ length: Math.min(n, MAX_POINTS) }, (_, k) => {
     if (!arr) return null;
-    const slot = arr.slice(4 * k, 4 * k + 4);
-    if (!slot.every(finite) || slot[3] === 0) return null;
-    return slot as unknown as Ref;
+    const [L, a, b, key] = arr.slice(4 * k, 4 * k + 4);
+    if (!finite(L) || !finite(a) || !finite(b) || !finite(key) || key === 0) return null;
+    const ref: Ref = [L, a, b, key];
+    return ref;
   });
 }
 

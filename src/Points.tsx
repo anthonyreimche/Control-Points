@@ -36,10 +36,6 @@ interface Drag {
   label: string | null;
 }
 
-const DOT = 4.5;
-const GRAB = 9;
-const RING_GRAB = 6;
-
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 
 /** Distance between two UV points with the photo's long edge as 1. */
@@ -64,14 +60,14 @@ export const POINTS_TOOL: CanvasTool = {
   wants: (action) => takeAction(action, false),
 };
 
-export function PointsOverlay(_props: { rect: unknown }) {
+export function PointsOverlay() {
   const overlay = api.develop.useDevelopOverlay();
   api.stores.useDevelopStore((s) => s.paramBag);
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const selected = store()((s) => s.selected);
+  store()((s) => s.gesture);
   const root = React.useRef<HTMLDivElement | null>(null);
   const drag = React.useRef<Drag | null>(null);
-  const [hover, setHover] = React.useState<string | null>(null);
 
   const finish = () => {
     const d = drag.current;
@@ -158,17 +154,14 @@ export function PointsOverlay(_props: { rect: unknown }) {
   };
 
   const tracking = { onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onUp, onLostPointerCapture: onUp };
-  const hovers = (id: string) => ({
-    onPointerEnter: () => setHover(id),
-    onPointerLeave: () => setHover((h) => (h === id ? null : h)),
-  });
 
   const chosen = points[selected];
   const centre = chosen ? toScreen(chosen.u, chosen.v) : null;
   const long = Math.max(imageAspect, 1);
   const edge = chosen ? toScreen(chosen.u + ((chosen.size / 100) * long) / imageAspect, chosen.v) : null;
   const radius = centre && edge ? Math.hypot(edge.x - centre.x, edge.y - centre.y) : 0;
-  const ringHot = drag.current?.kind === "resize" || hover === "ring";
+  const held = drag.current;
+  const { HandleDot, HandleRing } = api.develop;
 
   return (
     <div ref={root} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
@@ -180,51 +173,28 @@ export function PointsOverlay(_props: { rect: unknown }) {
       />
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
         {centre && (
-          <g>
-            <circle cx={centre.x} cy={centre.y} r={radius} fill="none" stroke="rgba(0,0,0,0.7)" strokeWidth={ringHot ? 4 : 3} />
-            <circle cx={centre.x} cy={centre.y} r={radius} fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth={ringHot ? 2 : 1} />
-            <circle
-              data-cp-ring=""
-              cx={centre.x}
-              cy={centre.y}
-              r={radius}
-              fill="none"
-              stroke="transparent"
-              strokeWidth={2 * RING_GRAB}
-              pointerEvents="stroke"
-              style={{ cursor: api.cursors.resolve("crop-resize-ew"), touchAction: "none" }}
-              onPointerDown={onRingDown}
-              {...tracking}
-              {...hovers("ring")}
-            >
-              <title>Drag to change how far the point reaches</title>
-            </circle>
-          </g>
+          <HandleRing
+            data-cp-ring=""
+            at={centre}
+            radius={radius}
+            hot={held?.kind === "resize"}
+            title="Drag to change how far the point reaches"
+            onPointerDown={onRingDown}
+            {...tracking}
+          />
         )}
-        {points.map((pt, i) => {
-          const s = toScreen(pt.u, pt.v);
-          const strong = i === selected || hover === `p${i}`;
-          return (
-            <g key={i}>
-              <circle cx={s.x} cy={s.y} r={DOT + 1.5} fill="rgba(0,0,0,0.75)" />
-              <circle cx={s.x} cy={s.y} r={DOT} fill={strong ? "#fff" : "rgba(255,255,255,0.6)"} />
-              <circle
-                data-cp-point={i}
-                cx={s.x}
-                cy={s.y}
-                r={GRAB}
-                fill="transparent"
-                pointerEvents="all"
-                style={{ cursor: api.cursors.resolve("crop-move"), touchAction: "none" }}
-                onPointerDown={onPointDown(i)}
-                {...tracking}
-                {...hovers(`p${i}`)}
-              >
-                <title>Drag to move the point, Alt-drag to copy it</title>
-              </circle>
-            </g>
-          );
-        })}
+        {points.map((pt, i) => (
+          <HandleDot
+            key={i}
+            data-cp-point={i}
+            at={toScreen(pt.u, pt.v)}
+            selected={i === selected}
+            hot={held?.kind === "move" && held.index === i}
+            title="Drag to move the point, Alt-drag to copy it"
+            onPointerDown={onPointDown(i)}
+            {...tracking}
+          />
+        ))}
       </svg>
     </div>
   );

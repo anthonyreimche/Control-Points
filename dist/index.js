@@ -103,8 +103,13 @@ function h(e, t) {
 	let n = u(e[s.refs]);
 	return Array.from({ length: Math.min(t, 16) }, (e, t) => {
 		if (!n) return null;
-		let r = n.slice(4 * t, 4 * t + 4);
-		return !r.every(c) || r[3] === 0 ? null : r;
+		let [r, i, a, o] = n.slice(4 * t, 4 * t + 4);
+		return !c(r) || !c(i) || !c(a) || !c(o) || o === 0 ? null : [
+			r,
+			i,
+			a,
+			o
+		];
 	});
 }
 function g(e) {
@@ -195,7 +200,7 @@ function P() {
 }
 //#endregion
 //#region src/Points.tsx
-var ee = 4.5, te = 9, F = (e) => Math.min(Math.max(e, 0), 1);
+var F = (e) => Math.min(Math.max(e, 0), 1);
 function I(e, t, n) {
 	let r = Math.max(n, 1);
 	return Math.hypot((e.x - t.x) * n / r, (e.y - t.y) / r);
@@ -205,81 +210,83 @@ function L(e, t) {
 	let n = S().getState().selected;
 	return n < 0 || n >= D().length ? !1 : (t && N(n), !0);
 }
-var R = {
-	overlay: z,
+var ee = {
+	overlay: te,
 	zoomable: !0,
 	onEscape: () => S().getState().setShowing(!1),
 	onAction: (e) => L(e, !0),
 	wants: (e) => L(e, !1)
 };
-function z(e) {
-	let t = v.develop.useDevelopOverlay();
+function te() {
+	let e = v.develop.useDevelopOverlay();
 	v.stores.useDevelopStore((e) => e.paramBag);
-	let n = v.stores.useDevelopStore((e) => e.photoId), r = S()((e) => e.selected), a = _.useRef(null), s = _.useRef(null), [c, l] = _.useState(null), u = () => {
-		let e = s.current;
-		e && (s.current = null, S().getState().setGesture(!1), e.label && k(e.label));
+	let t = v.stores.useDevelopStore((e) => e.photoId), n = S()((e) => e.selected);
+	S()((e) => e.gesture);
+	let r = _.useRef(null), a = _.useRef(null), s = () => {
+		let e = a.current;
+		e && (a.current = null, S().getState().setGesture(!1), e.label && k(e.label));
 	};
-	_.useEffect(() => u, [n]), _.useEffect(() => () => u(), []);
-	let { toScreen: d, toImage: f, imageAspect: p } = t;
-	if (!d || !f || !n) return null;
-	let m = D(), h = (e) => {
-		if (!a.current) return null;
-		let t = v.develop.framePoint(a.current, e.clientX, e.clientY);
-		return f(t.x, t.y);
-	}, g = (e, t) => {
-		e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture(e.pointerId), s.current = {
+	_.useEffect(() => s, [t]), _.useEffect(() => () => s(), []);
+	let { toScreen: c, toImage: l, imageAspect: u } = e;
+	if (!c || !l || !t) return null;
+	let d = D(), f = (e) => {
+		if (!r.current) return null;
+		let t = v.develop.framePoint(r.current, e.clientX, e.clientY);
+		return l(t.x, t.y);
+	}, p = (e, t) => {
+		e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture(e.pointerId), a.current = {
 			...t,
 			pointerId: e.pointerId
 		}, S().getState().setGesture(!0);
-	}, y = (e) => {
+	}, m = (e) => {
 		if (e.button !== 0) return;
-		let t = h(e);
+		let t = f(e);
 		if (!t || t.x < 0 || t.x > 1 || t.y < 0 || t.y > 1) return;
 		let n = {
 			...o,
 			u: t.x,
 			v: t.y
 		};
-		M(n) && g(e, {
+		M(n) && p(e, {
 			kind: "move",
-			index: m.length,
+			index: d.length,
 			start: t,
 			point: n,
 			copy: !1,
 			label: "add point"
 		});
-	}, b = (e) => (t) => {
+	}, h = (e) => (t) => {
 		if (t.button !== 0) return;
-		let n = h(t);
-		n && (S().getState().select(e), g(t, {
+		let n = f(t);
+		n && (S().getState().select(e), p(t, {
 			kind: "move",
 			index: e,
 			start: n,
-			point: m[e],
+			point: d[e],
 			copy: t.altKey,
 			label: null
 		}));
-	}, x = (e) => {
-		if (e.button !== 0 || !m[r]) return;
-		let t = h(e);
-		t && g(e, {
+	}, g = (e) => {
+		if (e.button !== 0 || !d[n]) return;
+		let t = f(e);
+		t && p(e, {
 			kind: "resize",
-			index: r,
+			index: n,
 			start: t,
-			point: m[r],
+			point: d[n],
 			copy: !1,
 			label: null
 		});
-	}, C = (e) => {
-		let t = s.current;
+	}, y = (e) => {
+		let t = a.current;
 		if (!t || t.pointerId !== e.pointerId || e.buttons === 0) return;
-		let n = h(e);
+		let n = f(e);
 		if (!n || t.label === null && n.x === t.start.x && n.y === t.start.y) return;
 		if (t.kind === "resize") {
 			let e = {
 				x: t.point.u,
 				y: t.point.v
-			}, r = (I(n, e, p) - I(t.start, e, p)) * 100, a = Math.round(Math.min(Math.max(t.point.size + r, i.size.min), i.size.max));
+			}, r = (I(n, e, u) - I(t.start, e, u)) * 100, a = Math.round(Math.min(Math.max(t.point.size + r, i.size.min), i.size.max));
 			j(t.index, { size: a }), t.label = "resize point";
 			return;
 		}
@@ -287,25 +294,22 @@ function z(e) {
 			if (!M({ ...t.point })) return;
 			t.index = D().length - 1, t.label = "duplicate point";
 		}
-		let r = F(t.point.u + n.x - t.start.x), a = F(t.point.v + n.y - t.start.y);
+		let r = F(t.point.u + n.x - t.start.x), o = F(t.point.v + n.y - t.start.y);
 		j(t.index, {
 			u: r,
-			v: a
+			v: o
 		}), t.label ??= "move point";
-	}, w = (e) => {
-		let t = s.current;
-		t && t.pointerId === e.pointerId && (e.currentTarget.hasPointerCapture(e.pointerId) && e.currentTarget.releasePointerCapture(e.pointerId), u());
-	}, T = {
-		onPointerMove: C,
-		onPointerUp: w,
-		onPointerCancel: w,
-		onLostPointerCapture: w
-	}, E = (e) => ({
-		onPointerEnter: () => l(e),
-		onPointerLeave: () => l((t) => t === e ? null : t)
-	}), O = m[r], A = O ? d(O.u, O.v) : null, N = Math.max(p, 1), P = O ? d(O.u + O.size / 100 * N / p, O.v) : null, L = A && P ? Math.hypot(P.x - A.x, P.y - A.y) : 0, R = s.current?.kind === "resize" || c === "ring";
+	}, b = (e) => {
+		let t = a.current;
+		t && t.pointerId === e.pointerId && (e.currentTarget.hasPointerCapture(e.pointerId) && e.currentTarget.releasePointerCapture(e.pointerId), s());
+	}, x = {
+		onPointerMove: y,
+		onPointerUp: b,
+		onPointerCancel: b,
+		onLostPointerCapture: b
+	}, C = d[n], w = C ? c(C.u, C.v) : null, T = Math.max(u, 1), E = C ? c(C.u + C.size / 100 * T / u, C.v) : null, O = w && E ? Math.hypot(E.x - w.x, E.y - w.y) : 0, A = a.current, { HandleDot: N, HandleRing: P } = v.develop;
 	return /* @__PURE__ */ _.createElement("div", {
-		ref: a,
+		ref: r,
 		style: {
 			position: "absolute",
 			inset: 0,
@@ -319,8 +323,8 @@ function z(e) {
 			cursor: v.cursors.resolve("crosshair"),
 			touchAction: "none"
 		},
-		onPointerDown: y,
-		...T
+		onPointerDown: m,
+		...x
 	}), /* @__PURE__ */ _.createElement("svg", {
 		width: "100%",
 		height: "100%",
@@ -330,64 +334,24 @@ function z(e) {
 			overflow: "visible",
 			pointerEvents: "none"
 		}
-	}, A && /* @__PURE__ */ _.createElement("g", null, /* @__PURE__ */ _.createElement("circle", {
-		cx: A.x,
-		cy: A.y,
-		r: L,
-		fill: "none",
-		stroke: "rgba(0,0,0,0.7)",
-		strokeWidth: R ? 4 : 3
-	}), /* @__PURE__ */ _.createElement("circle", {
-		cx: A.x,
-		cy: A.y,
-		r: L,
-		fill: "none",
-		stroke: "rgba(255,255,255,0.85)",
-		strokeWidth: R ? 2 : 1
-	}), /* @__PURE__ */ _.createElement("circle", {
+	}, w && /* @__PURE__ */ _.createElement(P, {
 		"data-cp-ring": "",
-		cx: A.x,
-		cy: A.y,
-		r: L,
-		fill: "none",
-		stroke: "transparent",
-		strokeWidth: 12,
-		pointerEvents: "stroke",
-		style: {
-			cursor: v.cursors.resolve("crop-resize-ew"),
-			touchAction: "none"
-		},
-		onPointerDown: x,
-		...T,
-		...E("ring")
-	}, /* @__PURE__ */ _.createElement("title", null, "Drag to change how far the point reaches"))), m.map((e, t) => {
-		let n = d(e.u, e.v), i = t === r || c === `p${t}`;
-		return /* @__PURE__ */ _.createElement("g", { key: t }, /* @__PURE__ */ _.createElement("circle", {
-			cx: n.x,
-			cy: n.y,
-			r: 6,
-			fill: "rgba(0,0,0,0.75)"
-		}), /* @__PURE__ */ _.createElement("circle", {
-			cx: n.x,
-			cy: n.y,
-			r: ee,
-			fill: i ? "#fff" : "rgba(255,255,255,0.6)"
-		}), /* @__PURE__ */ _.createElement("circle", {
-			"data-cp-point": t,
-			cx: n.x,
-			cy: n.y,
-			r: te,
-			fill: "transparent",
-			pointerEvents: "all",
-			style: {
-				cursor: v.cursors.resolve("crop-move"),
-				touchAction: "none"
-			},
-			onPointerDown: b(t),
-			...T,
-			...E(`p${t}`)
-		}, /* @__PURE__ */ _.createElement("title", null, "Drag to move the point, Alt-drag to copy it")));
-	})));
+		at: w,
+		radius: O,
+		hot: A?.kind === "resize",
+		title: "Drag to change how far the point reaches",
+		onPointerDown: g,
+		...x
+	}), d.map((e, t) => /* @__PURE__ */ _.createElement(N, {
+		key: t,
+		"data-cp-point": t,
+		at: c(e.u, e.v),
+		selected: t === n,
+		hot: A?.kind === "move" && A.index === t,
+		title: "Drag to move the point, Alt-drag to copy it",
+		onPointerDown: h(t),
+		...x
+	}))));
 }
 //#endregion
 //#region src/Panel.tsx
@@ -399,18 +363,18 @@ var ne = {
 	saturation: "Strengthens or weakens the colour; -100 is grey",
 	warmth: "Shifts the colour towards yellow-red or towards blue"
 };
-function re() {
+function R() {
 	let { Slider: e } = v.components, { Button: t, Row: n, Stack: s } = v.ui;
 	v.stores.useDevelopStore((e) => e.paramBag);
 	let c = S()((e) => e.selected), l = S()((e) => e.showing), u = v.develop.useCanvasToolHeld(), d = D(), f = d[c];
 	_.useEffect(() => (S().getState().panelShown(!0), () => S().getState().panelShown(!1)), []);
-	let p = () => v.develop.setCanvasTool(R);
+	let p = () => v.develop.setCanvasTool(ee);
 	return /* @__PURE__ */ _.createElement(s, {
 		gap: 6,
-		style: { padding: 8 }
+		style: { padding: 12 }
 	}, d.length > 0 && /* @__PURE__ */ _.createElement(n, {
 		gap: 4,
-		style: { flexWrap: "wrap" }
+		wrap: !0
 	}, d.map((e, n) => /* @__PURE__ */ _.createElement(t, {
 		key: n,
 		size: "sm",
@@ -436,32 +400,31 @@ function re() {
 		disabled: !f,
 		title: "Delete the selected point (Delete)",
 		onClick: () => N(c)
-	}, "Delete")), f && r.map((t) => {
+	}, "Delete")), f && /* @__PURE__ */ _.createElement(s, { gap: 2 }, r.map((t) => {
 		let n = i[t];
-		return /* @__PURE__ */ _.createElement("div", {
+		return /* @__PURE__ */ _.createElement(e, {
 			key: t,
-			title: ne[t]
-		}, /* @__PURE__ */ _.createElement(e, {
 			label: a[t],
+			title: ne[t],
 			value: f ? f[t] : o[t],
 			min: n.min,
 			max: n.max,
 			step: n.step,
 			defaultValue: o[t],
-			onChange: (e) => j(S().getState().selected, { [t]: Math.min(Math.max(e, n.min), n.max) }),
+			onChange: (e) => j(S().getState().selected, { [t]: Math.min(Math.max(Math.round(e / n.step) * n.step, n.min), n.max) }),
 			onCommit: () => k(a[t].toLowerCase())
-		}));
-	}));
+		});
+	})));
 }
 //#endregion
 //#region src/model.ts
-var ie = [
+var re = [
 	.2126,
 	.7152,
 	.0722
-], ae = .4, oe = .04, se = .5, B = .18, V = (e) => Math.sign(e) * Math.abs(e) ** (1 / 3);
-function ce(e) {
-	let t = V(.4122214708 * e[0] + .5363325363 * e[1] + .0514459929 * e[2]), n = V(.2119034982 * e[0] + .6806995451 * e[1] + .1073969566 * e[2]), r = V(.0883024619 * e[0] + .2817188376 * e[1] + .6299787005 * e[2]);
+], ie = .4, ae = .04, oe = .5, z = .18, B = (e) => Math.sign(e) * Math.abs(e) ** (1 / 3);
+function se(e) {
+	let t = B(.4122214708 * e[0] + .5363325363 * e[1] + .0514459929 * e[2]), n = B(.2119034982 * e[0] + .6806995451 * e[1] + .1073969566 * e[2]), r = B(.0883024619 * e[0] + .2817188376 * e[1] + .6299787005 * e[2]);
 	return [
 		.2104542553 * t + .793617785 * n - .0040720468 * r,
 		1.9779984951 * t - 2.428592205 * n + .4505937099 * r,
@@ -470,18 +433,18 @@ function ce(e) {
 }
 //#endregion
 //#region src/refs.ts
-var le = 1024, H = 2, U = 1e-9;
-function W(e, t, n) {
+var ce = 1024, V = 2, H = 1e-9;
+function U(e, t, n) {
 	let { width: r, height: i, data: a } = e, o = Math.min(r - 1, Math.max(0, Math.floor(t * r))), s = Math.min(i - 1, Math.max(0, Math.floor(n * i))), c = [
 		0,
 		0,
 		0
 	], l = 0;
-	for (let e = Math.max(0, s - H); e <= Math.min(i - 1, s + H); e++) for (let t = Math.max(0, o - H); t <= Math.min(r - 1, o + H); t++) {
+	for (let e = Math.max(0, s - V); e <= Math.min(i - 1, s + V); e++) for (let t = Math.max(0, o - V); t <= Math.min(r - 1, o + V); t++) {
 		let n = 4 * (e * r + t);
 		c[0] += a[n], c[1] += a[n + 1], c[2] += a[n + 2], l++;
 	}
-	let [u, d, f] = ce([
+	let [u, d, f] = se([
 		c[0] / l,
 		c[1] / l,
 		c[2] / l
@@ -493,11 +456,11 @@ function W(e, t, n) {
 		m(t, n)
 	];
 }
-function ue(e, t, n) {
+function W(e, t, n) {
 	return e.flatMap((e, r) => n || t[r]?.[3] !== m(e.u, e.v) ? [r] : []);
 }
-var de = (e, t) => e !== null && t !== null && e.every((e, n) => Math.abs(e - t[n]) <= U), G = () => v.stores.useDevelopStore.getState();
-function fe() {
+var le = (e, t) => e !== null && t !== null && e.every((e, n) => Math.abs(e - t[n]) <= H), G = () => v.stores.useDevelopStore.getState();
+function ue() {
 	let e = null, t = null, n = /* @__PURE__ */ new Map(), r = 0, i = (t, n) => e !== null && e.photoId === t && e.inputKey === n && e.frame.finalSource !== !1;
 	async function a(n, r) {
 		if (i(n, r)) return e;
@@ -505,7 +468,7 @@ function fe() {
 		let a = (async () => {
 			let t = await v.develop.captureFloatFrame(G().params, {
 				point: "mask",
-				maxEdge: le
+				maxEdge: ce
 			});
 			return !t || G().photoId !== n ? null : (e = {
 				photoId: n,
@@ -528,23 +491,23 @@ function fe() {
 		if (e !== r || G().photoId !== t) return;
 		let o = await a(t, i);
 		if (!o || e !== r || G().photoId !== t) return;
-		let s = G().paramBag, c = f(s), l = h(s, c.length), u = ue(c, l, n.get(t) !== o.inputKey);
+		let s = G().paramBag, c = f(s), l = h(s, c.length), u = W(c, l, n.get(t) !== o.inputKey);
 		n.set(t, o.inputKey);
 		let d = [...l];
-		for (let e of u) d[e] = W(o.frame, c[e].u, c[e].v);
-		d.every((e, t) => e === l[t] || de(e, l[t])) || (G().setDynParams(g(d)), S().getState().gesture || G().commitEdit("Control Points: colours"));
+		for (let e of u) d[e] = U(o.frame, c[e].u, c[e].v);
+		d.every((e, t) => e === l[t] || le(e, l[t])) || (G().setDynParams(g(d)), S().getState().gesture || G().commitEdit("Control Points: colours"));
 	}
 	let s = v.stores.useDevelopStore.subscribe((n, i) => {
 		if (n.photoId !== i.photoId) {
 			e = null, t = null, r++, o();
 			return;
 		}
-		let a = n.history !== i.history || n.historyIndex !== i.historyIndex, s = n.sourceSize !== i.sourceSize && e?.frame.finalSource === !1;
-		(a || s) && o();
+		let a = n.history !== i.history || n.historyIndex !== i.historyIndex, s = e !== null && e.photoId === n.photoId && e.frame.finalSource !== !1, c = n.sourceSize !== i.sourceSize && !s;
+		c && (t = null), (a || c) && o();
 	});
 	return {
 		sync: o,
-		sampleNow: (t, n) => e && e.photoId === G().photoId ? W(e.frame, t, n) : null,
+		sampleNow: (t, n) => e && e.photoId === G().photoId ? U(e.frame, t, n) : null,
 		stop: () => {
 			s(), e = null, t = null, r++;
 		}
@@ -563,7 +526,7 @@ var K = (e) => {
 	0,
 	1,
 	2
-].map((n) => K(e[n * 3 + t]))).join(", ")})`, pe = [
+].map((n) => K(e[n * 3 + t]))).join(", ")})`, de = [
 	.4122214708,
 	.5363325363,
 	.0514459929,
@@ -573,7 +536,7 @@ var K = (e) => {
 	.0883024619,
 	.2817188376,
 	.6299787005
-], me = [
+], fe = [
 	.2104542553,
 	.793617785,
 	-.0040720468,
@@ -583,17 +546,17 @@ var K = (e) => {
 	.0259040371,
 	.7827717662,
 	-.808675766
-], J = `vec3(${ie.map(K).join(", ")})`, he = `
+], J = `vec3(${re.map(K).join(", ")})`, pe = `
 vec3 cpOklab(vec3 c) {
-  mat3 toLms = ${q(pe)};
-  mat3 toLab = ${q(me)};
+  mat3 toLms = ${q(de)};
+  mat3 toLab = ${q(fe)};
   vec3 lms = toLms * c;
   lms = sign(lms) * pow(abs(lms), vec3(${K(1 / 3)}));
   return toLab * lms;
 }
 vec3 cpAdjust(vec3 c, vec4 cpAmt) {
   if (cpAmt.w != 0.0) {
-    float t = cpAmt.w / 100.0 * ${K(se)};
+    float t = cpAmt.w / 100.0 * ${K(oe)};
     float y0 = dot(c, ${J});
     c *= vec3(exp2(t), 1.0, exp2(-t));
     float y1 = dot(c, ${J});
@@ -601,7 +564,7 @@ vec3 cpAdjust(vec3 c, vec4 cpAmt) {
   }
   if (cpAmt.y != 0.0) {
     float y = dot(c, ${J});
-    if (y > 0.0) c *= ${K(B)} * pow(y / ${K(B)}, exp2(cpAmt.y / 200.0)) / y;
+    if (y > 0.0) c *= ${K(z)} * pow(y / ${K(z)}, exp2(cpAmt.y / 200.0)) / y;
   }
   if (cpAmt.z != 0.0) {
     float y = dot(c, ${J});
@@ -610,7 +573,7 @@ vec3 cpAdjust(vec3 c, vec4 cpAmt) {
   if (cpAmt.x != 0.0) c *= exp2(cpAmt.x / 100.0 * ${K(2)});
   return c;
 }
-`, ge = `if (count > 0.0) {
+`, me = `if (count > 0.0) {
   vec3 cpLab = cpOklab(lin);
   vec2 cpScale = vec2(uImageAspect, 1.0) / max(uImageAspect, 1.0);
   float cpTotal = 0.0;
@@ -624,8 +587,8 @@ vec3 cpAdjust(vec3 c, vec4 cpAmt) {
     vec2 cpD = (srcUv - cpPlace.xy) * cpScale / (cpPlace.z / 100.0);
     vec3 cpDiff = cpLab - cpRef.xyz;
     cpDiff.yz *= ${K(2)};
-    float cpTol = ${K(oe)} * exp2(cpPlace.w / ${K(20)});
-    float cpW = (1.0 - smoothstep(${K(ae)}, 1.0, length(cpD))) * exp(-dot(cpDiff, cpDiff) / (cpTol * cpTol));
+    float cpTol = ${K(ae)} * exp2(cpPlace.w / ${K(20)});
+    float cpW = (1.0 - smoothstep(${K(ie)}, 1.0, length(cpD))) * exp(-dot(cpDiff, cpDiff) / (cpTol * cpTol));
     cpTotal += cpW;
     cpSum += cpW * adjust[i];
     if (float(i) == show) cpShown = cpW;
@@ -636,18 +599,18 @@ vec3 cpAdjust(vec3 c, vec4 cpAmt) {
   } else if (cpTotal > 0.0) {
     lin = cpAdjust(lin, cpSum / cpNorm);
   }
-}`, Y = {
+}`, he = {
 	...p([]),
 	...g([])
-}, X = (e) => Y[s[e]];
-function _e() {
+}, Y = (e) => he[s[e]];
+function ge() {
 	return {
 		id: t,
 		name: "Control Points",
 		phase: "scene-linear",
 		priority: 1,
-		glsl: ge,
-		helpers: he,
+		glsl: me,
+		helpers: pe,
 		uniforms: [
 			{
 				key: "count",
@@ -663,21 +626,21 @@ function _e() {
 				key: "place",
 				glslType: "vec4",
 				length: 16,
-				default: X("place"),
+				default: Y("place"),
 				label: "Place"
 			},
 			{
 				key: "adjust",
 				glslType: "vec4",
 				length: 16,
-				default: X("adjust"),
+				default: Y("adjust"),
 				label: "Adjustments"
 			},
 			{
 				key: "refs",
 				glslType: "vec4",
 				length: 16,
-				default: X("refs"),
+				default: Y("refs"),
 				label: "Colours",
 				computed: !0
 			},
@@ -693,12 +656,12 @@ function _e() {
 }
 //#endregion
 //#region src/index.tsx
-var Z = null, Q = null, $ = [];
-function ve(e) {
-	y(e), x(), Z = e, e.registerProcessingStage(_e()), e.registerPanel({
+var X = null, Z = null, Q = [];
+function $(e) {
+	y(e), x(), X = e, e.registerProcessingStage(ge()), e.registerPanel({
 		id: n,
 		title: "Control Points",
-		component: re,
+		component: R,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -707,12 +670,12 @@ function ve(e) {
 		modules: ["develop"],
 		onReset: P,
 		ownsBag: [`${t}.`]
-	}), Q = fe(), T(Q), Q.sync();
+	}), Z = ue(), T(Z), Z.sync();
 	let r = null, i = () => {
 		let { selected: t, showing: n } = S().getState(), i = f(e.stores.useDevelopStore.getState().paramBag).length, a = n && t >= 0 && t < i ? t : null;
 		a !== r && (r = a, e.develop.setViewValues(a === null ? null : { [s.show]: a }));
 	};
-	$ = [
+	Q = [
 		S().subscribe(i),
 		e.stores.useDevelopStore.subscribe(i),
 		S().subscribe((t, n) => {
@@ -723,19 +686,19 @@ function ve(e) {
 		})
 	];
 }
-function ye() {
-	let e = Z;
+function _e() {
+	let e = X;
 	if (e) {
-		Z = null;
+		X = null;
 		try {
-			for (let e of $) e();
-			$ = [], Q?.stop(), Q = null, T(null), e.develop.setViewValues(null), e.develop.setCanvasTool(null), e.unregisterProcessingStage(t);
+			for (let e of Q) e();
+			Q = [], Z?.stop(), Z = null, T(null), e.develop.setViewValues(null), e.develop.setCanvasTool(null), e.unregisterProcessingStage(t);
 		} catch (e) {
 			console.warn("[control-points] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { e as EXT_ID, n as PANEL_ID, ve as activate, ye as deactivate };
+export { e as EXT_ID, n as PANEL_ID, $ as activate, _e as deactivate };
 
 //# sourceMappingURL=index.js.map

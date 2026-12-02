@@ -151,6 +151,40 @@ describe("the controller", () => {
     expect(rig.commits).toEqual([]);
   });
 
+  it("takes a pasted photo's colours once its first frame is drawn, with no edit", async () => {
+    setup([p({ u: 0.2 })]);
+    rig.setFrame(null);
+    act(() => rig.openPhoto("photo-2", pointsPatch([p({ u: 0.8 })])));
+    await rig.settle();
+    expect(readRefs(rig.params(), 1)[0]).toBeNull();
+    rig.setFrame(halves());
+    act(() => rig.drawSource(6000, 4000));
+    await rig.settle();
+    close(readRefs(rig.params(), 1)[0]!.slice(0, 3), oklab([0.03, 0.05, 0.4]));
+  });
+
+  it("captures again when the first frame is drawn while a capture that found none is in flight", async () => {
+    setup([p({ u: 0.2 })]);
+    rig.setFrame(null);
+    const release = rig.holdCaptures();
+    act(() => rig.openPhoto("photo-2", pointsPatch([p({ u: 0.8 })])));
+    await rig.settle();
+    rig.setFrame(halves());
+    act(() => rig.drawSource(6000, 4000));
+    await rig.settle();
+    release();
+    await rig.settle();
+    close(readRefs(rig.params(), 1)[0]!.slice(0, 3), oklab([0.03, 0.05, 0.4]));
+  });
+
+  it("captures nothing more on a new source size once it holds the photo's own decode", async () => {
+    const c = setup([p({ u: 0.2 })]);
+    await c.sync();
+    act(() => rig.drawSource(3000, 2000));
+    await rig.settle();
+    expect(rig.captures).toHaveLength(1);
+  });
+
   it("follows the photo's commits on its own", async () => {
     setup([p({ u: 0.2 })]);
     await act(async () => rig.commit("Basic: exposure"));

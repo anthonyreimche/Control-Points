@@ -5,7 +5,8 @@
 // one capture per photo and samples again only what went stale: a point whose
 // place no longer matches its reference's key (a move, an undo), or every
 // point when what the masks compare changed (an upstream edit) or the photo's
-// own decode replaced a stand-in.
+// own decode replaced a stand-in. A photo opened before the renderer drew it
+// (a paste, then open) is captured again when its first frame is drawn.
 
 import { oklab } from "./model";
 import { readPoints, readRefs, refKey, refsPatch, type Point, type Ref } from "./params";
@@ -116,7 +117,12 @@ export function startRefs(): RefsController {
       return;
     }
     const committed = s.history !== prev.history || s.historyIndex !== prev.historyIndex;
-    const sourceArrived = s.sourceSize !== prev.sourceSize && held?.frame.finalSource === false;
+    // A capture asked before the renderer held the photo's source answers
+    // null, and one asked of a stand-in answers that: a frame drawn since is
+    // a reason to capture again, not to wait for the capture in flight.
+    const holdsDecode = held !== null && held.photoId === s.photoId && held.frame.finalSource !== false;
+    const sourceArrived = s.sourceSize !== prev.sourceSize && !holdsDecode;
+    if (sourceArrived) capturing = null;
     if (committed || sourceArrived) void sync();
   });
 

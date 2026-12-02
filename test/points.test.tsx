@@ -22,7 +22,7 @@ function setup(points: Point[] = [], selected = -1) {
   activate(rig.api);
   act(() => rig.setImageRect(RECT));
   act(() => store().getState().select(selected));
-  const view = render(<PointsOverlay rect={{ x: 0, y: 0, width: 800, height: 500 }} />);
+  const view = render(<PointsOverlay />);
   const q = (sel: string) => view.container.querySelector<SVGElement | HTMLElement>(sel);
   const handle = (i: number) => {
     const el = q(`[data-cp-point="${i}"]`);
@@ -71,6 +71,30 @@ describe("drawing", () => {
     expect(Number(ring().getAttribute("r"))).toBeCloseTo(120, 9);
   });
 
+  it("draws the points and the selected point's ring with core's on-image handles", () => {
+    const { handle, ring } = setup([p({ u: 0.2 }), p({ u: 0.7, size: 20 })], 1);
+    expect(handle(0).getAttribute("data-handle")).toBe("dot");
+    expect(handle(0).getAttribute("data-selected")).toBe("false");
+    expect(handle(1).getAttribute("data-selected")).toBe("true");
+    expect(handle(0).querySelector("title")?.textContent).toBe("Drag to move the point, Alt-drag to copy it");
+    expect(ring().getAttribute("data-handle")).toBe("ring");
+    expect(ring().querySelector("title")?.textContent).toBe("Drag to change how far the point reaches");
+  });
+
+  it("keeps a handle lit while it is dragged, and lets it go dim on release", () => {
+    const { handle, ring } = setup([p({ u: 0.2, v: 0.5 }), p({ u: 0.7, v: 0.5, size: 20 })], 1);
+    expect(ring().getAttribute("data-hot")).toBe("false");
+    press(ring(), at(0.9, 0.5), "pointerDown");
+    expect(ring().getAttribute("data-hot")).toBe("true");
+    expect(handle(1).getAttribute("data-hot")).toBe("false");
+    press(ring(), at(0.9, 0.5), "pointerUp");
+    expect(ring().getAttribute("data-hot")).toBe("false");
+    press(handle(0), at(0.2, 0.5), "pointerDown");
+    expect(handle(0).getAttribute("data-hot")).toBe("true");
+    press(handle(0), at(0.2, 0.5), "pointerUp");
+    expect(handle(0).getAttribute("data-hot")).toBe("false");
+  });
+
   it("draws no ring without a selection", () => {
     const { view } = setup([p({})]);
     expect(view.container.querySelector("[data-cp-ring]")).toBeNull();
@@ -81,7 +105,7 @@ describe("drawing", () => {
     activate(rig.api);
     act(() => rig.setImageRect({ x: 0, y: 0, w: 300, h: 600 }, 0.5));
     act(() => store().getState().select(0));
-    const view = render(<PointsOverlay rect={{ x: 0, y: 0, width: 800, height: 600 }} />);
+    const view = render(<PointsOverlay />);
     expect(Number(view.container.querySelector("[data-cp-ring]")?.getAttribute("r"))).toBeCloseTo(150, 9);
   });
 });

@@ -48,6 +48,27 @@ describe("the panel", () => {
     expect(sliders.find((s) => s.label === "Brightness")?.value).toBe(30);
   });
 
+  it("gives each slider its tooltip through the kit's Slider, with no wrapper", () => {
+    const { rig, view } = setup([p({})]);
+    act(() => store().getState().select(0));
+    const sliders = rig.sliders(view.container);
+    expect(sliders.every((s) => typeof s.title === "string" && s.title.length > 0)).toBe(true);
+    const first = view.container.querySelector("[data-slider]");
+    expect(first?.parentElement?.getAttribute("data-stack-gap")).toBe("2");
+    expect(view.container.querySelector("[data-stack-gap] > div[title]")).toBeNull();
+  });
+
+  it("groups the sliders as the core panels do and wraps the point buttons with the kit's Row", () => {
+    const { view, button } = setup([p({}), p({ u: 0.7 })]);
+    act(() => store().getState().select(0));
+    const group = view.container.querySelector("[data-slider]")?.closest("[data-stack-gap]");
+    expect(group?.getAttribute("data-stack-gap")).toBe("2");
+    expect(group?.querySelectorAll("[data-slider]")).toHaveLength(SLIDER_KEYS.length);
+    const row = button("Point 1").parentElement;
+    expect(row?.getAttribute("data-wrap")).toBe("true");
+    expect(row?.getAttribute("style")).toBeNull();
+  });
+
   it("writes a drag live and commits it once, on release", () => {
     const { rig, view, points } = setup([p({}), p({ u: 0.7 })]);
     act(() => store().getState().select(1));
@@ -59,6 +80,22 @@ describe("the panel", () => {
     expect(rig.commits).toEqual([]);
     act(() => warmth().onCommit?.());
     expect(rig.commits).toEqual(["Control Points: warmth"]);
+  });
+
+  it("snaps a typed value to the slider's step, as core's panels show it", () => {
+    const { rig, view, points } = setup([p({})]);
+    act(() => store().getState().select(0));
+    const warmth = () => rig.sliders(view.container).find((s) => s.label === "Warmth")!;
+    act(() => warmth().onChange(12.7));
+    expect(points()[0].warmth).toBe(13);
+    expect(warmth().value).toBe(13);
+    act(() => warmth().onChange(-250.4));
+    expect(points()[0].warmth).toBe(-100);
+  });
+
+  it("pads its body as the core panels in the dock do", () => {
+    const { view } = setup([p({})]);
+    expect((view.container.firstElementChild as HTMLElement).style.padding).toBe("12px");
   });
 
   it("holds the tool with Add Points and lets it go with Done", () => {

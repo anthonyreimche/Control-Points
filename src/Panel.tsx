@@ -38,25 +38,25 @@ export function PointsPanel() {
   const slider = (key: SliderKey) => {
     const range = RANGES[key];
     return (
-      <div key={key} title={TIPS[key]}>
-        <Slider
-          label={LABELS[key]}
-          value={chosen ? chosen[key] : DEFAULT_POINT[key]}
-          min={range.min}
-          max={range.max}
-          step={range.step}
-          defaultValue={DEFAULT_POINT[key]}
-          onChange={(v) => updatePoint(store().getState().selected, { [key]: Math.min(Math.max(v, range.min), range.max) })}
-          onCommit={() => commit(LABELS[key].toLowerCase())}
-        />
-      </div>
+      <Slider
+        key={key}
+        label={LABELS[key]}
+        title={TIPS[key]}
+        value={chosen ? chosen[key] : DEFAULT_POINT[key]}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        defaultValue={DEFAULT_POINT[key]}
+        onChange={(v) => updatePoint(store().getState().selected, { [key]: Math.min(Math.max(Math.round(v / range.step) * range.step, range.min), range.max) })}
+        onCommit={() => commit(LABELS[key].toLowerCase())}
+      />
     );
   };
 
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
+    <Stack gap={6} style={{ padding: 12 }}>
       {points.length > 0 && (
-        <Row gap={4} style={{ flexWrap: "wrap" }}>
+        <Row gap={4} wrap>
           {points.map((_, i) => (
             <Button
               key={i}
@@ -100,7 +100,7 @@ export function PointsPanel() {
           Delete
         </Button>
       </Row>
-      {chosen && SLIDER_KEYS.map(slider)}
+      {chosen && <Stack gap={2}>{SLIDER_KEYS.map(slider)}</Stack>}
     </Stack>
   );
 }

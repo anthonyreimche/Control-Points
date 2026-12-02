@@ -6,7 +6,7 @@ sliders. The change spreads from the point to nearby pixels of similar colour
 and tone, so a point on a sky brightens the sky and leaves the tree in front of
 it alone.
 
-Needs Safelight 3.2.8 or later.
+Needs Safelight 3.2.9 or later.
 
 ## Use
 

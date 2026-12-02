@@ -29,10 +29,10 @@ describe("activate", () => {
     for (const id of [STAGE_ID, PANEL_ID]) expect(id.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
-  // The "mask" capture, maskInputKey and computed values came in 3.2.8.
+  // The kit's Slider tooltip and the on-image handles came in 3.2.9.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.minAppVersion).toBe("3.2.8");
+    expect(manifest.minAppVersion).toBe("3.2.9");
     expect(pkg.keywords).toContain("safelight-extension");
   });
 

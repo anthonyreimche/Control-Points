@@ -17,7 +17,10 @@ import type {
   CanvasTool,
   DevelopOverlayState,
   FloatFrame,
+  HandleDotProps,
+  HandleRingProps,
   LiveFloatCaptureOptions,
+  OverlayHandleProps,
   PanelContribution,
   ProcessingStageContribution,
   RowProps,
@@ -61,9 +64,16 @@ export interface Rig {
   replace(bag: Record<string, unknown>): void;
   /** A commit from outside (another panel). */
   commit(label: string): Promise<void>;
+  /** Opens another photo, with no frame drawn yet (sourceSize 0 × 0). */
   openPhoto(id: string, bag: Record<string, unknown>): void;
-  /** What the "mask" capture and maskInputKey answer from now on. */
+  /** The renderer drew a frame of the source at this size. */
+  drawSource(width: number, height: number): void;
+  /** What the "mask" capture answers from now on. maskInputKey keeps the last
+   *  frame's key through a null frame: core keys the edit, not the renderer. */
   setFrame(frame: FloatFrame | null): void;
+  /** Holds every capture's answer, decided when it was asked, until the
+   *  returned release runs, as a capture in flight. */
+  holdCaptures(): () => void;
   /** The options each capture was asked with. */
   captures: LiveFloatCaptureOptions[];
   /** The canvas tool held, or null. */
@@ -84,6 +94,8 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const sliderProps = new Map<number, SliderProps>();
   let nextSlider = 0;
   let frame: FloatFrame | null = null;
+  let inputKey: string | null = null;
+  let gate: Promise<void> | null = null;
   let view: Record<string, unknown> | null = null;
 
   const develop = create<FakeDevelop>()((set) => ({
@@ -141,10 +153,24 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   }
 
   const e = React.createElement;
+  // Core's on-image handles, drawn as their grab alone: the geometry, the
+  // state core lights them by, and the events and data attributes passed on.
+  const grab = (kind: string, { hot, selected, cursor, title, ...rest }: OverlayHandleProps) => ({
+    props: { "data-handle": kind, "data-hot": String(hot === true), "data-selected": String(selected === true), "data-cursor": cursor ?? "", ...rest },
+    title: title ? e("title", null, title) : null,
+  });
+  const HandleDot = ({ at, ...props }: HandleDotProps) => {
+    const g = grab("dot", props);
+    return e("circle", { cx: at.x, cy: at.y, ...g.props }, g.title);
+  };
+  const HandleRing = ({ at, radius, ...props }: HandleRingProps) => {
+    const g = grab("ring", props);
+    return e("circle", { cx: at.x, cy: at.y, r: radius, ...g.props }, g.title);
+  };
   const tokens = new Proxy({}, { get: (_t, k) => `var(--${String(k)})` });
   const ui = {
-    Stack: ({ children, style }: StackProps) => e("div", { style }, children),
-    Row: ({ children, style }: RowProps) => e("div", { style }, children),
+    Stack: ({ children, gap, style }: StackProps) => e("div", { "data-stack-gap": gap, style }, children),
+    Row: ({ children, gap, wrap, style }: RowProps) => e("div", { "data-row-gap": gap, "data-wrap": wrap, style }, children),
     Button: ({ active, variant: _variant, size: _size, full: _full, ...rest }: ButtonProps) =>
       e("button", { type: "button", "aria-pressed": active === true, ...rest }),
     tokens,
@@ -161,6 +187,8 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     cursors: { resolve: (token: string) => token },
     develop: {
       useDevelopOverlay,
+      HandleDot,
+      HandleRing,
       framePoint: (el: Element, clientX: number, clientY: number) => {
         const r = el.getBoundingClientRect();
         return { x: clientX - r.left, y: clientY - r.top };
@@ -169,9 +197,11 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       useCanvasToolHeld: () => tool((s) => s.held !== null),
       captureFloatFrame: async (_params: unknown, options: LiveFloatCaptureOptions = {}) => {
         captures.push(options);
-        return frame;
+        const answer = frame;
+        if (gate) await gate;
+        return answer;
       },
-      maskInputKey: async () => frame?.inputKey ?? null,
+      maskInputKey: async () => inputKey,
       setViewValues: (values: Record<string, unknown> | null) => {
         view = values;
       },
@@ -193,9 +223,22 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     patch: (bag) => develop.getState().setDynParams(bag),
     replace: (bag) => develop.setState((s) => ({ paramBag: { ...bag }, historyIndex: Math.max(0, s.historyIndex - 1) })),
     commit: (label) => develop.getState().commitEdit(label),
-    openPhoto: (id, bag) => develop.setState({ photoId: id, paramBag: { ...bag }, history: [{ label: "Open" }], historyIndex: 0 }),
+    openPhoto: (id, bag) =>
+      develop.setState({ photoId: id, paramBag: { ...bag }, history: [{ label: "Open" }], historyIndex: 0, sourceSize: { width: 0, height: 0 } }),
+    drawSource: (width, height) => develop.setState({ sourceSize: { width, height } }),
     setFrame: (f) => {
       frame = f;
+      if (f?.inputKey !== undefined) inputKey = f.inputKey;
+    },
+    holdCaptures: () => {
+      let release = () => {};
+      gate = new Promise<void>((resolve) => {
+        release = () => {
+          gate = null;
+          resolve();
+        };
+      });
+      return () => release();
     },
     tool: () => tool.getState().held,
     viewValues: () => view,

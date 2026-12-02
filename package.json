@@ -1,7 +1,7 @@
 {
   "name": "safelight-control-points",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Control Points extension for Safelight: click the photo to drop a point with its own sliders; its effect spreads to nearby pixels of similar colour and tone.",
   "type": "module",
   "scripts": {
