@@ -120,6 +120,7 @@ describe("adding", () => {
     expect(points()[1]).toMatchObject({ size: DEFAULT_POINT.size, range: DEFAULT_POINT.range, brightness: 0 });
     expect(store().getState().selected).toBe(1);
     expect(rig.commits).toEqual(["Control Points: add point"]);
+    expect(rig.details).toEqual(["Point 2"]);
   });
 
   it("takes the new point's colour from the capture it holds", async () => {
@@ -184,6 +185,7 @@ describe("a point", () => {
     expect(points()[0].size).toBe(30);
     press(ring(), at(0.8, 0.5), "pointerUp");
     expect(rig.commits).toEqual(["Control Points: resize point"]);
+    expect(rig.details).toEqual(["Point 1"]);
   });
 
   it("keeps its size within range", () => {
@@ -204,6 +206,7 @@ describe("a point", () => {
     expect(points()[1].u).toBeCloseTo(0.4, 9);
     expect(store().getState().selected).toBe(1);
     expect(rig.commits).toEqual(["Control Points: duplicate point"]);
+    expect(rig.details).toEqual(["Point 2"]);
   });
 
   it("commits a drag cut short when the overlay goes", () => {

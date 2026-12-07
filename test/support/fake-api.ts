@@ -38,7 +38,7 @@ export interface FakeDevelop {
   historyIndex: number;
   sourceSize: { width: number; height: number };
   setDynParams(patch: Record<string, unknown>): void;
-  commitEdit(label: string): Promise<void>;
+  commitEdit(label: string, options?: { detail?: string }): Promise<void>;
 }
 
 export interface Rect {
@@ -57,6 +57,8 @@ export interface Rig {
   params(): Readonly<Record<string, unknown>>;
   /** Undo steps, in order. */
   commits: string[];
+  /** The detail each commit gave, in order; undefined for none. */
+  details: (string | undefined)[];
   sliders(root: ParentNode): SliderProps[];
   /** Writes into the bag without a commit, as a live drag does. */
   patch(bag: Record<string, unknown>): void;
@@ -90,6 +92,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const stages: ProcessingStageContribution[] = [];
   const unregistered: string[] = [];
   const commits: string[] = [];
+  const details: (string | undefined)[] = [];
   const captures: LiveFloatCaptureOptions[] = [];
   const sliderProps = new Map<number, SliderProps>();
   let nextSlider = 0;
@@ -106,8 +109,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     historyIndex: 0,
     sourceSize: { width: 6000, height: 4000 },
     setDynParams: (patch) => set((s) => ({ paramBag: { ...s.paramBag, ...patch } })),
-    commitEdit: async (label) => {
+    commitEdit: async (label, options) => {
       commits.push(label);
+      details.push(options?.detail);
       set((s) => ({ history: [...s.history, { label }], historyIndex: s.history.length }));
     },
   }));
@@ -219,6 +223,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     unregistered,
     params: () => develop.getState().paramBag,
     commits,
+    details,
     captures,
     patch: (bag) => develop.getState().setDynParams(bag),
     replace: (bag) => develop.setState((s) => ({ paramBag: { ...bag }, historyIndex: Math.max(0, s.historyIndex - 1) })),

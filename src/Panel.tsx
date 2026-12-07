@@ -48,7 +48,10 @@ export function PointsPanel() {
         step={range.step}
         defaultValue={DEFAULT_POINT[key]}
         onChange={(v) => updatePoint(store().getState().selected, { [key]: Math.min(Math.max(Math.round(v / range.step) * range.step, range.min), range.max) })}
-        onCommit={() => commit(LABELS[key].toLowerCase())}
+        onCommit={() => {
+          const index = store().getState().selected;
+          commit(LABELS[key].toLowerCase(), `Point ${index + 1} · ${LABELS[key]} ${readAll()[index]?.[key] ?? DEFAULT_POINT[key]}`);
+        }}
       />
     );
   };

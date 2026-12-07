@@ -39,8 +39,8 @@ export function writePoints(points: readonly Point[], from: readonly number[]): 
   develop().setDynParams({ ...pointsPatch(kept), ...refsPatch(next) });
 }
 
-export function commit(what: string): void {
-  void develop().commitEdit(`${TITLE}: ${what}`);
+export function commit(what: string, detail?: string): void {
+  void develop().commitEdit(`${TITLE}: ${what}`, { detail });
 }
 
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -73,12 +73,13 @@ export function deletePoint(index: number): void {
   );
   const left = points.length - 1;
   store().getState().select(left === 0 ? -1 : Math.min(index, left - 1));
-  commit("delete point");
+  commit("delete point", `Point ${index + 1}`);
 }
 
 /** Every point gone, as the panel header's reset. */
 export function clearPoints(): void {
+  const count = readAll().length;
   develop().setDynParams({ ...pointsPatch([]), ...refsPatch([]) });
   store().getState().select(-1);
-  commit("reset");
+  commit("reset", `${count} ${count === 1 ? "point" : "points"} removed`);
 }

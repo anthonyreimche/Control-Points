@@ -1,7 +1,7 @@
 {
   "id": "control-points",
   "name": "Control Points",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Click the photo to drop a point with its own sliders. Its effect spreads to nearby pixels of similar colour and tone, with no mask to paint.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -9,5 +9,5 @@
   "categories": ["tone"],
   "keywords": ["control points", "local adjustments", "selective", "colour", "tone"],
   "repository": "anthonyreimche/Control-Points",
-  "minAppVersion": "3.2.9"
+  "minAppVersion": "3.2.10"
 }

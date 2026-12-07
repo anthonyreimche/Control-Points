@@ -74,7 +74,7 @@ export function PointsOverlay() {
     if (!d) return;
     drag.current = null;
     store().getState().setGesture(false);
-    if (d.label) commit(d.label);
+    if (d.label) commit(d.label, `Point ${store().getState().selected + 1}`);
   };
 
   React.useEffect(() => finish, [photoId]);

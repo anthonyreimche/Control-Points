@@ -169,8 +169,8 @@ function O(e, t) {
 		...g(o)
 	});
 }
-function k(e) {
-	E().commitEdit(`${C}: ${e}`);
+function k(e, t) {
+	E().commitEdit(`${C}: ${e}`, { detail: t });
 }
 var A = (e) => Array.from({ length: e }, (e, t) => t);
 function j(e, t) {
@@ -190,13 +190,14 @@ function N(e) {
 	let n = A(t.length).filter((t) => t !== e);
 	O(n.map((e) => t[e]), n);
 	let r = t.length - 1;
-	S().getState().select(r === 0 ? -1 : Math.min(e, r - 1)), k("delete point");
+	S().getState().select(r === 0 ? -1 : Math.min(e, r - 1)), k("delete point", `Point ${e + 1}`);
 }
 function P() {
+	let e = D().length;
 	E().setDynParams({
 		...p([]),
 		...g([])
-	}), S().getState().select(-1), k("reset");
+	}), S().getState().select(-1), k("reset", `${e} ${e === 1 ? "point" : "points"} removed`);
 }
 //#endregion
 //#region src/Points.tsx
@@ -224,7 +225,7 @@ function te() {
 	S()((e) => e.gesture);
 	let r = _.useRef(null), a = _.useRef(null), s = () => {
 		let e = a.current;
-		e && (a.current = null, S().getState().setGesture(!1), e.label && k(e.label));
+		e && (a.current = null, S().getState().setGesture(!1), e.label && k(e.label, `Point ${S().getState().selected + 1}`));
 	};
 	_.useEffect(() => s, [t]), _.useEffect(() => () => s(), []);
 	let { toScreen: c, toImage: l, imageAspect: u } = e;
@@ -412,7 +413,10 @@ function R() {
 			step: n.step,
 			defaultValue: o[t],
 			onChange: (e) => j(S().getState().selected, { [t]: Math.min(Math.max(Math.round(e / n.step) * n.step, n.min), n.max) }),
-			onCommit: () => k(a[t].toLowerCase())
+			onCommit: () => {
+				let e = S().getState().selected;
+				k(a[t].toLowerCase(), `Point ${e + 1} · ${a[t]} ${D()[e]?.[t] ?? o[t]}`);
+			}
 		});
 	})));
 }

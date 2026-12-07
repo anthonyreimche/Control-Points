@@ -80,6 +80,7 @@ describe("the panel", () => {
     expect(rig.commits).toEqual([]);
     act(() => warmth().onCommit?.());
     expect(rig.commits).toEqual(["Control Points: warmth"]);
+    expect(rig.details).toEqual(["Point 2 · Warmth 40"]);
   });
 
   it("snaps a typed value to the slider's step, as core's panels show it", () => {
@@ -113,6 +114,7 @@ describe("the panel", () => {
     fireEvent.click(button("Delete"));
     expect(points().map((q) => q.u)).toEqual([0.7]);
     expect(rig.commits).toEqual(["Control Points: delete point"]);
+    expect(rig.details).toEqual(["Point 1"]);
   });
 
   it("shows the selected point's weight, following the selection, never saved", () => {
@@ -150,5 +152,6 @@ describe("the panel", () => {
     act(() => rig.panels[0].onReset?.());
     expect(points()).toEqual([]);
     expect(rig.commits).toEqual(["Control Points: reset"]);
+    expect(rig.details).toEqual(["1 point removed"]);
   });
 });
