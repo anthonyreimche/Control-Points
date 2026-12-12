@@ -162,6 +162,7 @@ export function PointsOverlay() {
   const radius = centre && edge ? Math.hypot(edge.x - centre.x, edge.y - centre.y) : 0;
   const held = drag.current;
   const { HandleDot, HandleRing } = api.develop;
+  const t = api.i18n.useT();
 
   return (
     <div ref={root} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
@@ -178,7 +179,7 @@ export function PointsOverlay() {
             at={centre}
             radius={radius}
             hot={held?.kind === "resize"}
-            title="Drag to change how far the point reaches"
+            title={t("Drag to change how far the point reaches")}
             onPointerDown={onRingDown}
             {...tracking}
           />
@@ -190,7 +191,7 @@ export function PointsOverlay() {
             at={toScreen(pt.u, pt.v)}
             selected={i === selected}
             hot={held?.kind === "move" && held.index === i}
-            title="Drag to move the point, Alt-drag to copy it"
+            title={t("Drag to move the point, Alt-drag to copy it")}
             onPointerDown={onPointDown(i)}
             {...tracking}
           />

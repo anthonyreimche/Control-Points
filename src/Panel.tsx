@@ -27,6 +27,7 @@ export function PointsPanel() {
   const held = api.develop.useCanvasToolHeld();
   const points = readAll();
   const chosen = points[selected];
+  const t = api.i18n.useT();
 
   React.useEffect(() => {
     store().getState().panelShown(true);
@@ -40,8 +41,8 @@ export function PointsPanel() {
     return (
       <Slider
         key={key}
-        label={LABELS[key]}
-        title={TIPS[key]}
+        label={t(LABELS[key])}
+        title={t(TIPS[key])}
         value={chosen ? chosen[key] : DEFAULT_POINT[key]}
         min={range.min}
         max={range.max}
@@ -65,8 +66,8 @@ export function PointsPanel() {
               key={i}
               size="sm"
               active={i === selected}
-              aria-label={`Point ${i + 1}`}
-              title="Select this point and show the points on the photo"
+              aria-label={t("Point {number}", { number: i + 1 })}
+              title={t("Select this point and show the points on the photo")}
               onClick={() => {
                 store().getState().select(i);
                 hold();
@@ -83,24 +84,24 @@ export function PointsPanel() {
           active={held}
           title={
             held
-              ? "Stop editing points on the photo (Esc)"
-              : `Click the photo to add a point, up to ${MAX_POINTS}; drag a point to move it, its ring to size it`
+              ? t("Stop editing points on the photo (Esc)")
+              : t("Click the photo to add a point, up to {max}; drag a point to move it, its ring to size it", { max: MAX_POINTS })
           }
           onClick={() => (held ? api.develop.setCanvasTool(null) : hold())}
         >
-          {held ? "Done" : "Add Points"}
+          {held ? t("Done") : t("Add Points")}
         </Button>
         <Button
           size="sm"
           active={showing && chosen !== undefined}
           disabled={!chosen}
-          title="Show what the selected point changes, as white over black"
+          title={t("Show what the selected point changes, as white over black")}
           onClick={() => store().getState().setShowing(!showing)}
         >
-          Show
+          {t("Show")}
         </Button>
-        <Button size="sm" disabled={!chosen} title="Delete the selected point (Delete)" onClick={() => deletePoint(selected)}>
-          Delete
+        <Button size="sm" disabled={!chosen} title={t("Delete the selected point (Delete)")} onClick={() => deletePoint(selected)}>
+          {t("Delete")}
         </Button>
       </Row>
       {chosen && <Stack gap={2}>{SLIDER_KEYS.map(slider)}</Stack>}

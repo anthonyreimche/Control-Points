@@ -85,9 +85,24 @@ export interface Rig {
   /** Lets every pending promise run. */
   settle(): Promise<void>;
   setImageRect(rect: Rect | null, imageAspect?: number): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+/** `language` and `messages` stand in for the app's language and this extension's locale file for it. */
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  { language = "en", messages = {} as Readonly<Record<string, string>> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const unregistered: string[] = [];
@@ -184,6 +199,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     version: 1,
     extensionId: EXT_ID,
     react: React,
+    i18n: { t, useT: () => t, language: () => language, useLanguage: () => language, onChange: () => () => {} },
     registerPanel: (c: PanelContribution) => void panels.push(c),
     registerProcessingStage: (c: ProcessingStageContribution) => void stages.push(c),
     unregisterProcessingStage: (id: string) => void unregistered.push(id),
@@ -250,6 +266,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     settle: async () => {
       for (let i = 0; i < 10; i++) await Promise.resolve();
     },
+    asked,
     setImageRect: (rect, aspect = 1.5) => layout.setState((s) => ({ rect, aspect, nonce: s.nonce + 1 })),
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {

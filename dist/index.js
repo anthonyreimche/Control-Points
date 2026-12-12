@@ -308,7 +308,7 @@ function te() {
 		onPointerUp: b,
 		onPointerCancel: b,
 		onLostPointerCapture: b
-	}, C = d[n], w = C ? c(C.u, C.v) : null, T = Math.max(u, 1), E = C ? c(C.u + C.size / 100 * T / u, C.v) : null, O = w && E ? Math.hypot(E.x - w.x, E.y - w.y) : 0, A = a.current, { HandleDot: N, HandleRing: P } = v.develop;
+	}, C = d[n], w = C ? c(C.u, C.v) : null, T = Math.max(u, 1), E = C ? c(C.u + C.size / 100 * T / u, C.v) : null, O = w && E ? Math.hypot(E.x - w.x, E.y - w.y) : 0, A = a.current, { HandleDot: N, HandleRing: P } = v.develop, L = v.i18n.useT();
 	return /* @__PURE__ */ _.createElement("div", {
 		ref: r,
 		style: {
@@ -340,7 +340,7 @@ function te() {
 		at: w,
 		radius: O,
 		hot: A?.kind === "resize",
-		title: "Drag to change how far the point reaches",
+		title: L("Drag to change how far the point reaches"),
 		onPointerDown: g,
 		...x
 	}), d.map((e, t) => /* @__PURE__ */ _.createElement(N, {
@@ -349,7 +349,7 @@ function te() {
 		at: c(e.u, e.v),
 		selected: t === n,
 		hot: A?.kind === "move" && A.index === t,
-		title: "Drag to move the point, Alt-drag to copy it",
+		title: L("Drag to move the point, Alt-drag to copy it"),
 		onPointerDown: h(t),
 		...x
 	}))));
@@ -367,9 +367,9 @@ var ne = {
 function R() {
 	let { Slider: e } = v.components, { Button: t, Row: n, Stack: s } = v.ui;
 	v.stores.useDevelopStore((e) => e.paramBag);
-	let c = S()((e) => e.selected), l = S()((e) => e.showing), u = v.develop.useCanvasToolHeld(), d = D(), f = d[c];
+	let c = S()((e) => e.selected), l = S()((e) => e.showing), u = v.develop.useCanvasToolHeld(), d = D(), f = d[c], p = v.i18n.useT();
 	_.useEffect(() => (S().getState().panelShown(!0), () => S().getState().panelShown(!1)), []);
-	let p = () => v.develop.setCanvasTool(ee);
+	let m = () => v.develop.setCanvasTool(ee);
 	return /* @__PURE__ */ _.createElement(s, {
 		gap: 6,
 		style: { padding: 12 }
@@ -380,33 +380,33 @@ function R() {
 		key: n,
 		size: "sm",
 		active: n === c,
-		"aria-label": `Point ${n + 1}`,
-		title: "Select this point and show the points on the photo",
+		"aria-label": p("Point {number}", { number: n + 1 }),
+		title: p("Select this point and show the points on the photo"),
 		onClick: () => {
-			S().getState().select(n), p();
+			S().getState().select(n), m();
 		}
 	}, n + 1))), /* @__PURE__ */ _.createElement(n, { gap: 4 }, /* @__PURE__ */ _.createElement(t, {
 		size: "sm",
 		active: u,
-		title: u ? "Stop editing points on the photo (Esc)" : "Click the photo to add a point, up to 16; drag a point to move it, its ring to size it",
-		onClick: () => u ? v.develop.setCanvasTool(null) : p()
-	}, u ? "Done" : "Add Points"), /* @__PURE__ */ _.createElement(t, {
+		title: u ? p("Stop editing points on the photo (Esc)") : p("Click the photo to add a point, up to {max}; drag a point to move it, its ring to size it", { max: 16 }),
+		onClick: () => u ? v.develop.setCanvasTool(null) : m()
+	}, p(u ? "Done" : "Add Points")), /* @__PURE__ */ _.createElement(t, {
 		size: "sm",
 		active: l && f !== void 0,
 		disabled: !f,
-		title: "Show what the selected point changes, as white over black",
+		title: p("Show what the selected point changes, as white over black"),
 		onClick: () => S().getState().setShowing(!l)
-	}, "Show"), /* @__PURE__ */ _.createElement(t, {
+	}, p("Show")), /* @__PURE__ */ _.createElement(t, {
 		size: "sm",
 		disabled: !f,
-		title: "Delete the selected point (Delete)",
+		title: p("Delete the selected point (Delete)"),
 		onClick: () => N(c)
-	}, "Delete")), f && /* @__PURE__ */ _.createElement(s, { gap: 2 }, r.map((t) => {
+	}, p("Delete"))), f && /* @__PURE__ */ _.createElement(s, { gap: 2 }, r.map((t) => {
 		let n = i[t];
 		return /* @__PURE__ */ _.createElement(e, {
 			key: t,
-			label: a[t],
-			title: ne[t],
+			label: p(a[t]),
+			title: p(ne[t]),
 			value: f ? f[t] : o[t],
 			min: n.min,
 			max: n.max,

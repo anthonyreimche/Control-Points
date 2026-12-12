@@ -6,7 +6,7 @@ sliders. The change spreads from the point to nearby pixels of similar colour
 and tone, so a point on a sky brightens the sky and leaves the tree in front of
 it alone.
 
-Needs Safelight 3.2.10 or later.
+Needs Safelight 3.2.11 or later.
 
 ## Use
 
@@ -23,6 +23,10 @@ Needs Safelight 3.2.10 or later.
    and zoom as always.
 
 Up to 16 points per photo. Every drag and click is one undo step.
+
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel and the points on the photo follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
 
 ## The sliders
 

@@ -29,10 +29,11 @@ describe("activate", () => {
     for (const id of [STAGE_ID, PANEL_ID]) expect(id.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
-  // The kit controls and themed handles it uses came in 3.2.10.
+  // The kit controls and themed handles it uses came in 3.2.10, and its text
+  // follows the app's language from 3.2.11.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.minAppVersion).toBe("3.2.10");
+    expect(manifest.minAppVersion).toBe("3.2.11");
     expect(pkg.keywords).toContain("safelight-extension");
   });
 
